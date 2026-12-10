@@ -369,19 +369,42 @@ let displayName = rawName
                             </div>
                         </div>
                     </div>`;
+					resetSlider();
             });
         });
 
         let idx = 0;
-        setInterval(() => {
-            const slides = document.querySelectorAll('.slide');
-            const slider = document.getElementById('slider');
-            if(slides.length > 0) {
-                if (idx < slides.length - 1) { idx++; slider.style.transition = 'transform 3s cubic-bezier(0.65, 0, 0.35, 1)'; slider.style.transform = `translateX(-${idx * 100}vw)`; } 
-                else { idx = 0; slider.style.transition = 'none'; slider.style.transform = `translateX(0)`; }
-            }
-        }, 6000);
-		
+const MOVE_MS = 1500;   // ความเร็วตอนเลื่อน (1.5 วินาที)
+const WAIT_MS = 6000;   // เปลี่ยนคนทุก 6 วินาที
+
+function resetSlider() {
+    const slider = document.getElementById('slider');
+    const slides = slider.querySelectorAll('.slide');
+    idx = 0;
+    slider.style.transition = 'none';
+    slider.style.transform = 'translateX(0)';
+
+    // ก๊อปคนแรกไปต่อท้าย
+    if (slides.length > 1) slider.appendChild(slides[0].cloneNode(true));
+}
+
+setInterval(() => {
+    const slider = document.getElementById('slider');
+    const total = slider.querySelectorAll('.slide').length;
+    if (total < 2) return;
+
+    // ถ้าอยู่ที่ตัวก๊อป ให้กลับต้นแถวทันที (ภาพเหมือนกัน จึงมองไม่เห็น)
+    if (idx >= total - 1) {
+        idx = 0;
+        slider.style.transition = 'none';
+        slider.style.transform = 'translateX(0)';
+        slider.offsetWidth; // บังคับให้เบราว์เซอร์อัปเดตตำแหน่งก่อน
+    }
+
+    idx++;
+    slider.style.transition = `transform ${MOVE_MS}ms ease-in-out`;
+    slider.style.transform = `translateX(-${idx * 100}vw)`;
+}, WAIT_MS);
 		function getPositionIcon(pos) {
     const p = pos.toUpperCase();
     if (p.includes("DOCTOR")) return "👨‍⚕️";
