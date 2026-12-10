@@ -338,9 +338,8 @@ let displayName = rawName
             const img = (person && person.image) ? person.image : 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
             const phone = (person && person.phone) ? person.phone : 'ไม่ระบุเบอร์';
 			const naren = person?.นเรนทร
-   const naren = (person && person.นเรนทร)
     ? `<span class="phone-extra">📻 นเรนทร : ${person.นเรนทร}</span>`
-    : '';;
+    : '';
                 
                 const shiftMap = { 'morning': '☀️ เช้า', 'afternoon': '🌤️ บ่าย', 'night': '🌙 ดึก' };
                 const shiftLabel = shiftMap[item.shift?.toLowerCase()] || item.shift || '-';
