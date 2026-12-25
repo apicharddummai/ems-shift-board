@@ -461,6 +461,300 @@ setInterval(() => {
         }
     };
 </script>
+
+<!-- ===== 🎄 ธีมคริสต์มาส : เริ่ม (ลบตั้งแต่บรรทัดนี้) ===== -->
+<script>
+(function () {
+    // ธีมจะปิดเองหลังวันที่นี้ (ปี, เดือน 0 = ม.ค., วัน, ชั่วโมง, นาที)
+    const END = new Date(2027, 0, 5, 23, 59);
+    if (new Date() > END) return;
+
+    // เวลาข้ามปี (เปิดไฟล์โดยเติม #test ท้ายที่อยู่ เพื่อลองนับถอยหลัง 10 วินาที)
+    const NEWYEAR = location.hash === '#test' ? new Date(Date.now() + 10000) : new Date(2027, 0, 1);
+
+    // คำอวยพรที่หมุนเวียนด้านล่าง (เพิ่ม/แก้ได้ตรงนี้)
+    const MESSAGES = [
+        'HAPPY NEW YEAR 2027',
+        'สุขสันต์วันปีใหม่ 2570',
+        'ขับขี่ปลอดภัย เจ็บป่วยฉุกเฉิน โทร 1669'
+    ];
+    const MESSAGE_MS = 6000;
+
+    const HAT = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">' +
+        '<path d="M18 74C24 34 52 8 78 14C96 18 106 34 108 58C96 46 88 44 82 46L96 74Z" fill="#dc2626"/>' +
+        '<rect x="8" y="70" width="98" height="22" rx="11" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>' +
+        '<circle cx="107" cy="62" r="11" fill="#fff" stroke="#cbd5e1" stroke-width="2"/></svg>');
+
+    // ฟอนต์ Prompt สำหรับข้อความอวยพร
+    document.head.appendChild(Object.assign(document.createElement('link'), {
+        rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Prompt:wght@800&display=swap' }));
+
+    const style = document.createElement('style');
+    style.textContent = `
+        body { background: radial-gradient(ellipse at 50% 110%, #1d4e79 0%, #0c2244 50%, #06122a 100%); }
+        #header-wrapper { border-bottom: 4px solid #d4a017; }
+        .page-title h1 { color: #b91c1c; white-space: nowrap; font-size: min(36px, 2.7vw); }
+        .page-title h1::before { content: "🎄 "; }
+        #clock { color: #166534; }
+
+        /* จัดการ์ดให้พอดีจอ เว้นที่ให้ไฟด้านบนและข้อความด้านล่าง */
+        #slider-wrapper { position: relative; z-index: 2; padding: 165px 0 calc(13vh + 15px); }
+        .card { width: 85vw; height: calc(87vh - 180px); max-height: 560px; box-sizing: border-box;
+            padding: 3vh 4vw; border: 2px solid #f5d06f;
+            box-shadow: 0 0 35px rgba(245, 208, 111, .35), 0 20px 40px rgba(0,0,0,.35); }
+        .img-wrapper { width: min(380px, 28vw); height: 100%; margin-right: 4vw; }
+        .name-wrapper { min-height: 0; }
+        .staff-name { font-size: min(64px, 8vh, 4.3vw); padding-top: 0; }
+        .animated-line { margin: 1vh 0; }
+        .text-content br { display: none; }
+        .text-content::before { width: 100%; height: 100%; }
+        .info { font-size: min(38px, 5vh, 3vw); margin-bottom: 1vh; }
+        .phone-extra { margin-left: 1.5vw; white-space: nowrap; }
+        .phone-box { font-size: min(30px, 4.2vh, 2.2vw); margin-top: 1vh; padding: 1vh 0 0; }
+
+        #xmas-sky { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+        #xmas-lights { position: fixed; top: 124px; left: 0; width: 100%; display: flex;
+            justify-content: space-around; pointer-events: none; z-index: 101; }
+        #xmas-lights i { width: 9px; height: 14px; border-radius: 50%; color: #fde68a;
+            background: currentColor; box-shadow: 0 0 12px 4px currentColor;
+            animation: xmas-blink 1.8s ease-in-out infinite alternate; }
+        #xmas-lights i:nth-child(even) { transform: translateY(8px); animation-delay: -.9s; }
+        #xmas-lights i:nth-child(3n) { color: #f87171; }
+        #xmas-lights i:nth-child(3n+1) { color: #4ade80; }
+        @keyframes xmas-blink { from { opacity: 1; } to { opacity: .35; } }
+
+        #xmas-hny { position: fixed; bottom: 10px; left: 0; width: 100%; height: 13vh;
+            display: flex; justify-content: center; align-items: center; gap: 2vw;
+            pointer-events: none; z-index: 3; color: #fde68a; font-size: min(3vw, 5vh); }
+        #xmas-hny b { animation: xmas-blink 1.2s ease-in-out infinite alternate; }
+        #xmas-hny span { font-family: 'Prompt', 'Sarabun', sans-serif; font-weight: 800;
+            white-space: nowrap; line-height: 1.6; font-variant-numeric: tabular-nums;
+            background: linear-gradient(100deg, #ffd36e, #ff7eb3, #b98bff, #5ee7ff, #fff3b0, #ffd36e);
+            background-size: 300% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 0 6px rgba(255,255,255,.45)) drop-shadow(0 0 18px rgba(185,139,255,.9));
+            animation: xmas-shine 6s linear infinite; transition: opacity .5s, transform .5s, clip-path .7s;
+            clip-path: inset(-30% -5% -30% -5%); }
+        #xmas-hny span.out { opacity: 0; transform: scale(.85); clip-path: inset(-30% 50% -30% 50%); }
+
+        /* หมวกซานต้ามุมกรอบรูป */
+        .img-wrapper::after { content: ""; position: absolute; top: -2.5vh; left: -2.2vw;
+            width: min(120px, 8.5vw); aspect-ratio: 6 / 5; transform: rotate(-22deg);
+            background: url("${HAT}") center / contain no-repeat; pointer-events: none; }
+
+        /* ข้อความค่อยๆ ปรากฏเมื่อเปลี่ยนคน */
+        .xmas-in :is(.staff-name, .info, .phone-box) { animation: xmas-rise .8s ease-out backwards; }
+        .xmas-in .staff-name { animation-delay: .5s; }
+        .xmas-in .info { animation-delay: .75s; }
+        .xmas-in .info-group .info { animation-delay: .95s; }
+        .xmas-in .phone-box { animation-delay: 1.15s; }
+        .xmas-in .img-box { animation: xmas-pop 1s ease-out .3s backwards; }
+        @keyframes xmas-rise { from { opacity: 0; transform: translateY(24px); } }
+        @keyframes xmas-pop { from { opacity: 0; transform: scale(.9); } }
+        @keyframes xmas-shine { to { background-position: -300% center; } }
+    `;
+    document.head.appendChild(style);
+
+    const add = (tag, props) => document.body.appendChild(Object.assign(document.createElement(tag), props));
+
+    add('div', { id: 'xmas-lights', innerHTML: '<i></i>'.repeat(30) });
+
+    // แถบข้อความด้านล่าง: นับถอยหลัง + คำอวยพรหมุนเวียน
+    add('div', { id: 'xmas-hny', innerHTML: '<b>✦</b><span></span><b>✦</b>' });
+    const label = document.querySelector('#xmas-hny span');
+    let turn = 0, counting = false;
+
+    const two = n => String(n).padStart(2, '0');
+    function countdownText() {
+        const t = Math.max(0, Math.ceil((NEWYEAR - Date.now()) / 1000));
+        const d = Math.floor(t / 86400);
+        return 'นับถอยหลังปีใหม่ ' + (d ? d + ' วัน ' : '') +
+            two(Math.floor(t / 3600) % 24) + ':' + two(Math.floor(t / 60) % 60) + ':' + two(t % 60);
+    }
+    function setText(text) {
+        label.textContent = text;
+        label.style.letterSpacing = /[ก-๙]/.test(text) ? '0' : '.14em';
+        label.style.fontSize = 'min(5vw, 7vh)';
+        const max = innerWidth * 0.75;                     // ข้อความยาวเกินให้ย่อลง
+        if (label.offsetWidth > max) {
+            label.style.fontSize = parseFloat(getComputedStyle(label).fontSize) * max / label.offsetWidth + 'px';
+        }
+    }
+    function nextMessage() {
+        label.classList.add('out');
+        setTimeout(() => {
+            const before = Date.now() < NEWYEAR;
+            // ก่อนปีใหม่ จะแสดงนับถอยหลังสลับกับคำอวยพร
+            counting = before && turn % 2 === 0;
+            const i = before ? Math.floor(turn / 2) : turn;
+            setText(counting ? countdownText() : MESSAGES[i % MESSAGES.length]);
+            turn++;
+            label.classList.remove('out');
+        }, 500);
+    }
+    nextMessage();
+    let rotate = setInterval(nextMessage, MESSAGE_MS);
+
+    let celebrated = Date.now() >= NEWYEAR;
+    setInterval(() => {
+        if (!celebrated && Date.now() >= NEWYEAR) {        // ข้ามปี!
+            celebrated = true;
+            counting = false;
+            turn = 0;
+            clearInterval(rotate);
+            label.classList.remove('out');
+            setText(MESSAGES[0]);
+            turn = 1;
+            rotate = setInterval(nextMessage, MESSAGE_MS * 2);
+            let n = 0;                                     // พลุชุดใหญ่ประมาณ 1 นาที
+            const show = setInterval(() => {
+                firework(true);
+                if (++n > 150) clearInterval(show);
+            }, 400);
+        } else if (counting) {
+            setText(countdownText());
+        }
+    }, 250);
+
+    // เล่นแอนิเมชันข้อความของคนที่กำลังเลื่อนเข้ามา
+    const slider = document.getElementById('slider');
+    new MutationObserver(() => {
+        const m = slider.style.transform.match(/(\d+)/);
+        const slides = slider.querySelectorAll('.slide');
+        slides.forEach(el => el.classList.remove('xmas-in'));
+        const current = slides[m ? m[1] / 100 : 0];
+        if (current) current.classList.add('xmas-in');
+    }).observe(slider, { attributes: true, attributeFilter: ['style'] });
+
+    // ท้องฟ้าด้านหลังการ์ด: หิมะตก + พลุ
+    const canvas = add('canvas', { id: 'xmas-sky' });
+    const ctx = canvas.getContext('2d');
+    const resize = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+    resize();
+    addEventListener('resize', resize);
+
+    const flakes = Array.from({ length: 110 }, () => ({   // 110 = จำนวนหิมะ
+        x: Math.random() * innerWidth,
+        y: Math.random() * innerHeight,
+        r: Math.random() * 2.5 + 1,
+        v: Math.random() * 35 + 20,
+        p: Math.random() * 6.28
+    }));
+
+    const SHOW_EVERY = 60;     // ทุกกี่วินาทีจะมีพลุหน้าจอชุดสั้นๆ (ใส่ 0 = ปิด)
+    let sparks = [], rockets = [], frontUntil = 0;
+    let star = null, nextStar = 2;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+
+    function firework(big) {
+        // ปกติยิงด้านข้าง ส่วนชุดใหญ่ยิงเต็มจอ (หน้าการ์ด)
+        if (big) frontUntil = performance.now() + 3000;
+        const x = big ? innerWidth * rand(.1, .9)
+            : innerWidth * (Math.random() < .5 ? rand(.02, .13) : rand(.87, .98));
+        const ty = innerHeight * rand(.25, big ? .6 : .7);
+        rockets.push({ x, y: innerHeight, ty, big, hue: pick([45, 330, 265, 190, 140, 10]) });
+    }
+
+    function explode(r) {
+        const type = pick(['peony', 'ring', 'willow']);
+        const power = (r.big ? 2 : 1) * Math.min(innerHeight / 800, 1.3);
+        const count = type === 'ring' ? 50 : 90;
+        for (let i = 0; i < count; i++) {
+            const a = i / count * 6.283;
+            const speed = power * (type === 'ring' ? 150 : rand(30, 180));
+            const hue = type === 'willow' ? 42 : r.hue + (i % 3 ? 0 : 55);
+            sparks.push({ x: r.x, y: r.ty, dx: Math.cos(a) * speed, dy: Math.sin(a) * speed,
+                life: type === 'willow' ? rand(1.6, 2.4) : rand(1, 1.6),
+                g: type === 'willow' ? 90 : 45, hue });
+        }
+    }
+
+    setInterval(() => { if (!document.hidden) firework(); }, 900);
+    if (SHOW_EVERY) setInterval(() => {
+        if (document.hidden) return;
+        for (let i = 0; i < 6; i++) setTimeout(() => firework(true), i * 350);
+    }, SHOW_EVERY * 1000);
+
+    let last = performance.now();
+    (function draw(now) {
+        const dt = Math.min((now - last) / 1000, 0.05) || 0;
+        last = now;
+        // ลบภาพเก่าทีละนิด ให้เกิดหางแสง
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(0,0,0,' + (1 - Math.pow(.001, dt * 2)) + ')';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#fff';
+        ctx.globalAlpha = .8;
+        for (const f of flakes) {
+            f.y += f.v * dt;
+            f.p += dt;
+            f.x += Math.sin(f.p) * 18 * dt;
+            if (f.y > canvas.height + 5) { f.y = -5; f.x = Math.random() * canvas.width; }
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, 6.29);
+            ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'lighter';          // สีซ้อนกันแล้วสว่างขึ้น
+        rockets = rockets.filter(r => {
+            r.y -= innerHeight * .9 * dt;
+            if (r.y <= r.ty) { explode(r); return false; }
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#ffe9a8';
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 2.5, 0, 6.29);
+            ctx.fill();
+            return true;
+        });
+        sparks = sparks.filter(p => (p.life -= dt) > 0);
+        for (const p of sparks) {
+            p.dx *= 1 - 1.3 * dt;
+            p.dy = p.dy * (1 - 1.3 * dt) + p.g * dt;
+            p.x += p.dx * dt;
+            p.y += p.dy * dt;
+            const twinkle = p.life < .6 && Math.random() < .35;
+            ctx.globalAlpha = Math.min(p.life, 1);
+            ctx.fillStyle = twinkle ? '#fff' : 'hsl(' + p.hue + ',100%,65%)';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 2.6, 0, 6.29);
+            ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        canvas.style.zIndex = now < frontUntil ? 600 : '';   // จบชุดใหญ่ กลับไปอยู่หลังการ์ด
+
+        // ดาวตก สลับแถบบนกับแถบล่างของจอ
+        nextStar -= dt;
+        if (nextStar <= 0) {
+            const top = Math.random() < .5;
+            star = { x: Math.random() * innerWidth * .6, y: top ? 125 : innerHeight * .86, life: 1.2 };
+            nextStar = 3 + Math.random() * 3;
+        }
+        if (star && (star.life -= dt) > 0) {
+            star.x += 600 * dt;
+            star.y += 60 * dt;
+            const tail = ctx.createLinearGradient(star.x - 140, star.y - 14, star.x, star.y);
+            tail.addColorStop(0, 'rgba(255,255,255,0)');
+            tail.addColorStop(1, '#fff');
+            ctx.globalAlpha = Math.min(star.life, 1);
+            ctx.strokeStyle = tail;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(star.x - 140, star.y - 14);
+            ctx.lineTo(star.x, star.y);
+            ctx.stroke();
+        }
+        requestAnimationFrame(draw);
+    })(last);
+
+    // เปิดจอค้างไว้ข้ามวันหมดเขต ให้โหลดหน้าใหม่เพื่อปิดธีม
+    setInterval(() => { if (new Date() > END) location.reload(); }, 60000);
+})();
+</script>
+<!-- ===== 🎄 ธีมคริสต์มาส : จบ (ลบถึงบรรทัดนี้) ===== -->
+
 	
 	
 </body>
