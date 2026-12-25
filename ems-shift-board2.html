@@ -634,14 +634,6 @@ setInterval(() => {
     resize();
     addEventListener('resize', resize);
 
-    const flakes = Array.from({ length: 110 }, () => ({   // 110 = จำนวนหิมะ
-        x: Math.random() * innerWidth,
-        y: Math.random() * innerHeight,
-        r: Math.random() * 2.5 + 1,
-        v: Math.random() * 35 + 20,
-        p: Math.random() * 6.28
-    }));
-
     const SHOW_EVERY = 60;     // ทุกกี่วินาทีจะมีพลุหน้าจอชุดสั้นๆ (ใส่ 0 = ปิด)
     let sparks = [], rockets = [], frontUntil = 0;
     let star = null, nextStar = 2;
@@ -687,17 +679,6 @@ setInterval(() => {
         ctx.fillStyle = 'rgba(0,0,0,' + (1 - Math.pow(.001, dt * 2)) + ')';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = '#fff';
-        ctx.globalAlpha = .8;
-        for (const f of flakes) {
-            f.y += f.v * dt;
-            f.p += dt;
-            f.x += Math.sin(f.p) * 18 * dt;
-            if (f.y > canvas.height + 5) { f.y = -5; f.x = Math.random() * canvas.width; }
-            ctx.beginPath();
-            ctx.arc(f.x, f.y, f.r, 0, 6.29);
-            ctx.fill();
-        }
         ctx.globalCompositeOperation = 'lighter';          // สีซ้อนกันแล้วสว่างขึ้น
         rockets = rockets.filter(r => {
             r.y -= innerHeight * .9 * dt;
@@ -749,12 +730,81 @@ setInterval(() => {
         requestAnimationFrame(draw);
     })(last);
 
+    // ===== ❄️ หิมะตก: เกล็ดคริสตัลหลายระดับ =====
+    const SNOW_BACK = 130;     // จำนวนหิมะหลังการ์ด
+    const SNOW_FRONT = 18;     // จำนวนเกล็ดที่ลอยผ่านหน้าการ์ด (ใส่ 0 = ไม่ให้บังข้อมูล)
+
+    function crystal(color, glow) {                 // วาดเกล็ดหิมะ 6 แฉกเก็บไว้ใช้ซ้ำ
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        g.translate(32, 32);
+        g.strokeStyle = color;
+        g.shadowColor = glow;
+        g.shadowBlur = 6;
+        g.lineWidth = 3;
+        g.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+            g.beginPath();
+            g.moveTo(0, 0); g.lineTo(0, -25);
+            g.moveTo(0, -12); g.lineTo(-7, -19);
+            g.moveTo(0, -12); g.lineTo(7, -19);
+            g.stroke();
+            g.rotate(Math.PI / 3);
+        }
+        return c;
+    }
+
+    function snowLayer(z, count, front) {
+        const cv = add('canvas', {});
+        cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:' + z;
+        const g = cv.getContext('2d');
+        const sprite = front ? crystal('#7cc0f8', 'transparent') : crystal('#ffffff', '#bae6fd');
+        const fit = () => { cv.width = innerWidth; cv.height = innerHeight; };
+        fit();
+        addEventListener('resize', fit);
+        const list = Array.from({ length: count }, (_, i) => {
+            const big = front || i % 4 === 0;       // ที่เหลือเป็นละอองหิมะเล็กๆ ไกลๆ
+            const size = big ? rand(14, 30) : rand(3, 6);
+            return { x: rand(0, innerWidth), y: rand(0, innerHeight), size, big,
+                v: size * 1.6 + 20, p: rand(0, 6.28), spin: rand(-.8, .8) };
+        });
+        let before = performance.now();
+        (function fall(now) {
+            const dt = Math.min((now - before) / 1000, 0.05) || 0;
+            before = now;
+            g.clearRect(0, 0, cv.width, cv.height);
+            for (const f of list) {
+                f.y += f.v * dt;
+                f.p += dt;
+                f.x += (Math.sin(f.p) * 25 + 8) * dt;     // ส่ายไปมาตามลม
+                if (f.y > cv.height + f.size) { f.y = -f.size; f.x = rand(0, cv.width); }
+                if (f.x > cv.width + f.size) f.x = -f.size;
+                g.globalAlpha = front ? .7 : f.big ? .95 : .7;
+                if (f.big) {
+                    g.save();
+                    g.translate(f.x, f.y);
+                    g.rotate(f.p * f.spin);
+                    g.drawImage(sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+                    g.restore();
+                } else {
+                    g.fillStyle = '#fff';
+                    g.beginPath();
+                    g.arc(f.x, f.y, f.size / 2, 0, 6.29);
+                    g.fill();
+                }
+            }
+            requestAnimationFrame(fall);
+        })(before);
+    }
+    snowLayer(1, SNOW_BACK, false);
+    if (SNOW_FRONT) snowLayer(3, SNOW_FRONT, true);
+
     // เปิดจอค้างไว้ข้ามวันหมดเขต ให้โหลดหน้าใหม่เพื่อปิดธีม
     setInterval(() => { if (new Date() > END) location.reload(); }, 60000);
 })();
 </script>
 <!-- ===== 🎄 ธีมคริสต์มาส : จบ (ลบถึงบรรทัดนี้) ===== -->
-
 	
 	
 </body>
